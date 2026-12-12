@@ -240,7 +240,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   if (mapStatusBeforeSearch) mapStatusBeforeSearch.textContent = "Chargement des pharmacies…";
   const { data: pharmacies, error } = await supabase
     .from("pharmacies")
-    .select("id,name,address,neighborhood,phone,latitude,longitude,notes,verification_status,cities(name,commune,department,region)")
+    .select("id,name,address,neighborhood,phone,latitude,longitude,notes,verification_status,city_id")
     .eq("is_active", true)
     .neq("verification_status", "rejected")
     .limit(2000);
@@ -250,8 +250,16 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
     status.textContent = "Erreur de chargement.";
     return;
   }
+  // Resolve city records separately to keep commune filtering reliable.
+  const { data: cities, error: citiesError } = await supabase
+    .from("cities")
+    .select("id,name,commune,department,region")
+    .limit(1000);
+  if (citiesError) console.warn("City lookup unavailable; pharmacy records will still display.", citiesError);
+  const cityById = new Map((cities || []).map(city => [city.id, city]));
+  const enrichedPharmacies = (pharmacies || []).map(pharmacy => ({ ...pharmacy, cities: cityById.get(pharmacy.city_id) || null }));
   const now = new Date();
-  const ids = (pharmacies || []).map(p => p.id);
+  const ids = enrichedPharmacies.map(p => p.id);
   let schedules = [];
   if (ids.length) {
     const { data, error: scheduleError } = await supabase
@@ -267,7 +275,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   const dutyById = new Map(schedules.map(s => [s.pharmacy_id, s]));
   const normalizeText = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   const term = normalizeText(place);
-  let matches = (pharmacies || []).filter(p => {
+  let matches = enrichedPharmacies.filter(p => {
     const c = p.cities || {};
     const haystack = normalizeText([p.name,p.address,p.neighborhood,c.name,c.commune,c.department,c.region]
       .filter(Boolean).join(" "));
