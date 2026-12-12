@@ -12,13 +12,11 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#" aria-label="PHARMA FIND CI, accueil">
-    <svg class="brand-symbol" viewBox="0 0 52 52" role="img" aria-label="Logo PHARMA FIND CI">
-      <defs><linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2457d6"/><stop offset="1" stop-color="#19b7a5"/></linearGradient></defs>
-      <path d="M26 3.5c-11.3 0-20.5 9.2-20.5 20.5C5.5 38.8 26 49 26 49s20.5-10.2 20.5-25C46.5 12.7 37.3 3.5 26 3.5Z" fill="url(#brandGradient)"/>
-      <rect x="22.3" y="12.5" width="7.4" height="27" rx="2.2" fill="white"/>
-      <rect x="12.5" y="22.3" width="27" height="7.4" rx="2.2" fill="white"/>
-      <circle cx="39.5" cy="11.5" r="5" fill="#ffbd59" stroke="white" stroke-width="2"/>
-    </svg>
+    <svg class="brand-symbol" viewBox="0 0 48 48" role="img" aria-label="Logo PHARMA FIND CI">
+<defs><linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e65b3f"/><stop offset="1" stop-color="#f2a65a"/></linearGradient></defs>
+<rect x="2" y="2" width="44" height="44" rx="14" fill="url(#brandGradient)"/>
+<path d="M21 10h6v11h11v6H27v11h-6V27H10v-6h11z" fill="#fff"/>
+</svg>
     <span class="brand-name">PHARMA <b>FIND CI</b><small>La pharmacie, simplement.</small></span>
   </a>
   <nav><a href="#recherche">Recherche</a><a href="#carte">Carte</a></nav>
@@ -39,7 +37,7 @@
   </div>
 </section>
 <section class="search-section" id="recherche">
-  <div class="section-heading"><div><span class="eyebrow">RECHERCHE</span><h2>Où avez-vous besoin d’une pharmacie ?</h2></div><span class="free-label">Gratuit · Sans inscription</span></div>
+  <div class="section-heading"><div><span class="eyebrow">RECHERCHE</span><h2>Où avez-vous besoin d’une pharmacie ?</h2></div></div>
   <form id="search-form" class="search-panel">
     <label class="field field-location"><span>Votre ville ou quartier</span><input id="place" type="search" placeholder="Ex. : Cocody, Yopougon, Bouaké…" autocomplete="off"></label>
     <label class="field"><span>Je cherche</span><select id="kind"><option value="all">Toutes les pharmacies</option><option value="guard">Pharmacie de garde</option><option value="regular">Pharmacie classique</option></select></label>
@@ -49,12 +47,16 @@
 </section>
 <section class="results-section">
   <div class="results-title"><div><span class="eyebrow">À PROXIMITÉ</span><h2>Résultats</h2></div><span id="result-count" class="result-count">0 résultat</span></div>
-  <div id="notice" class="notice" role="status">Les pharmacies vérifiées seront affichées ici dès que l’annuaire sera connecté.</div>
+  
   <div id="results" class="results-grid"><article class="empty-card"><div class="empty-icon">⌖</div><h3>Votre recherche commence ici</h3><p>Entrez une ville ou utilisez votre position.</p></article></div>
 </section>
 <section class="map-section" id="carte"><div class="results-title"><div><span class="eyebrow">AUTOUR DE VOUS</span><h2>Carte</h2></div></div><div id="map" aria-label="Carte des pharmacies"></div></section>
 </main>
-<footer><a class="brand footer-brand" href="#"><svg class="brand-symbol" viewBox="0 0 52 52" aria-hidden="true"><path d="M26 3.5c-11.3 0-20.5 9.2-20.5 20.5C5.5 38.8 26 49 26 49s20.5-10.2 20.5-25C46.5 12.7 37.3 3.5 26 3.5Z" fill="#2457d6"/><rect x="22.3" y="12.5" width="7.4" height="27" rx="2.2" fill="white"/><rect x="12.5" y="22.3" width="27" height="7.4" rx="2.2" fill="white"/></svg><span class="brand-name">PHARMA <b>FIND CI</b><small>La pharmacie, simplement.</small></span></a><span>© <span id="year"></span> PHARMA FIND CI</span><a href="mailto:contact@pharmafindci.ci">Contact</a></footer>
+<footer><a class="brand footer-brand" href="#"><svg class="brand-symbol" viewBox="0 0 48 48" role="img" aria-label="Logo PHARMA FIND CI">
+<defs><linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e65b3f"/><stop offset="1" stop-color="#f2a65a"/></linearGradient></defs>
+<rect x="2" y="2" width="44" height="44" rx="14" fill="url(#brandGradient)"/>
+<path d="M21 10h6v11h11v6H27v11h-6V27H10v-6h11z" fill="#fff"/>
+</svg><span class="brand-name">PHARMA <b>FIND CI</b><small>La pharmacie, simplement.</small></span></a><span>© <span id="year"></span> PHARMA FIND CI</span><a href="mailto:contact@pharmafindci.ci">Contact</a></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="app.js"></script>
 </body></html>
