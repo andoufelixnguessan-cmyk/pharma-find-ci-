@@ -20,7 +20,7 @@ const suggestionBox = $("#city-suggestions");
 const cityList = $("#city-list");
 let cityOptions = [];
 let activeSuggestion = -1;
-const normalizePlace = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
+const normalizePlace = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 const fallbackCities = ["Abengourou","Abobo","Aboisso","Adiaké","Adjamé","Adzopé","Agboville","Agnibilékrou","Alépé","Anyama","Attécoubé","Bingerville","Bondoukou","Bonoua","Bouaflé","Bouaké","Brofodoumé","Cocody","Dabou","Daloa","Danané","Divo","Duékoué","Gagnoa","Grand-Bassam","Guiglo","Issia","Katiola","Korhogo","Koumassi","Man","Marcory","Odienné","Oumé","Plateau","Port-Bouët","San-Pédro","Sinfra","Songon","Soubré","Tiassalé","Treichville","Yamoussoukro","Yopougon"];
 function populateCityChoices() {
   if (cityList) {
