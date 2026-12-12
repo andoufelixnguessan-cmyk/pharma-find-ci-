@@ -195,6 +195,8 @@ function renderPharmacy(pharmacy, duty) {
   const city = pharmacy.cities?.name || "";
   const area = [pharmacy.neighborhood, pharmacy.address, city].filter(Boolean).join(" · ");
   addText(card, "p", "pharmacy-address", area || "Adresse non renseignée");
+  const approximatePosition = /coordonnées approximatives/i.test(pharmacy.notes || "");
+  if (approximatePosition) addText(card, "p", "coordinate-note", "Position indicative — à confirmer sur place.");
 
   if (pharmacy.verification_status !== "verified") {
     const badge = addText(card, "span", "verification-badge", "Informations à vérifier");
@@ -238,7 +240,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   if (mapStatusBeforeSearch) mapStatusBeforeSearch.textContent = "Chargement des pharmacies…";
   const { data: pharmacies, error } = await supabase
     .from("pharmacies")
-    .select("id,name,address,neighborhood,phone,latitude,longitude,verification_status,cities(name,commune,department,region)")
+    .select("id,name,address,neighborhood,phone,latitude,longitude,notes,verification_status,cities(name,commune,department,region)")
     .eq("is_active", true)
     .neq("verification_status", "rejected")
     .limit(2000);
@@ -300,7 +302,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
     renderPharmacy(p, duty);
     if (map && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) {
       const marker = L.marker([p.latitude,p.longitude]).addTo(map)
-        .bindPopup("<strong>" + escapeHtml(p.name) + "</strong><br>" + escapeHtml([p.neighborhood,p.cities?.name].filter(Boolean).join(", ")));
+        .bindPopup("<strong>" + escapeHtml(p.name) + "</strong><br>" + escapeHtml([p.neighborhood,p.cities?.name].filter(Boolean).join(", ")) + (/coordonnées approximatives/i.test(p.notes || "") ? "<br><small>Position indicative — à confirmer</small>" : ""));
       markers.push(marker);
     }
   });
