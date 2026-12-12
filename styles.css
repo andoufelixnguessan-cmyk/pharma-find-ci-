@@ -51,3 +51,8 @@ body, .topbar, footer { background-color: #ffffff !important; color: #183126; }
 .phone-link{color:#07823f;font-weight:700;text-decoration:none}
 .phone-link:hover{text-decoration:underline}
 .pharmacy-card .text-button{align-self:flex-start;border:0;background:transparent;padding:4px 0;cursor:pointer}
+
+/* Statut de vérification des fiches publiques */
+.verification-badge{align-self:flex-start;background:#fff5df;color:#805500;border:1px solid #f0d99c;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+.verification-note{margin:0;padding:10px 12px;border-left:3px solid #d6a63c;background:#fffaf0;color:#705a2c;border-radius:5px;font-size:11px;line-height:1.55}
+.verified-badge{align-self:flex-start;background:#eaf7ee;color:#006b32;border:1px solid #cce6d3;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
