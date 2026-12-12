@@ -113,10 +113,24 @@ if (placeInput && suggestionBox) {
 
 if (window.L) {
   map = L.map("map").setView(CONFIG.mapCenter, CONFIG.mapZoom);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    crossOrigin: true
   }).addTo(map);
+  tiles.on("tileerror", () => {
+    const hint = document.querySelector("#map-status");
+    if (hint) hint.textContent = "Le fond de carte ne se charge pas. Vérifiez votre connexion internet.";
+  });
+  const refreshMapSize = () => { if (map) map.invalidateSize({pan:false}); };
+  window.addEventListener("load", () => setTimeout(refreshMapSize, 250));
+  window.addEventListener("resize", refreshMapSize);
+  if ("IntersectionObserver" in window) {
+    const mapObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) refreshMapSize();
+    }, {threshold:0.1});
+    mapObserver.observe(document.querySelector("#map"));
+  }
 } else {
   $("#map").textContent = "La carte n'a pas pu être chargée.";
 }
@@ -221,11 +235,12 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
     else console.warn("Planning de garde indisponible", scheduleError);
   }
   const dutyById = new Map(schedules.map(s => [s.pharmacy_id, s]));
-  const term = place.trim().toLocaleLowerCase("fr");
+  const normalizeText = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
+  const term = normalizeText(place);
   let matches = (pharmacies || []).filter(p => {
     const c = p.cities || {};
-    const haystack = [p.name,p.address,p.neighborhood,c.name,c.commune,c.department,c.region]
-      .filter(Boolean).join(" ").toLocaleLowerCase("fr");
+    const haystack = normalizeText([p.name,p.address,p.neighborhood,c.name,c.commune,c.department,c.region]
+      .filter(Boolean).join(" "));
     const locationMatch = !term || haystack.includes(term);
     const onDuty = dutyById.has(p.id);
     const typeMatch = kind === "guard" ? onDuty : kind === "regular" ? !onDuty : true;
@@ -243,8 +258,11 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   results.replaceChildren();
   $("#result-count").textContent = matches.length + (matches.length > 1 ? " résultats" : " résultat");
   if (!matches.length) {
-    showEmpty("Aucune pharmacie ne correspond à cette recherche. Essayez une autre commune.");
-    status.textContent = "Recherche terminée.";
+    const searchedPlace = place.trim();
+    showEmpty(searchedPlace
+      ? "Aucune fiche pharmacie n’est encore enregistrée pour « " + searchedPlace + " ». Essayez une autre commune ou revenez plus tard : l’annuaire est en cours de constitution."
+      : "Aucune pharmacie ne correspond aux filtres sélectionnés. Essayez une autre recherche.");
+    status.textContent = searchedPlace ? "Aucune pharmacie enregistrée pour " + searchedPlace + "." : "Recherche terminée.";
     return;
   }
   matches.forEach(p => {
@@ -263,6 +281,10 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   }
   const pending = matches.filter(p => p.verification_status !== "verified").length;
   status.textContent = matches.length + " pharmacie(s) trouvée(s)" + (pending ? " · " + pending + " fiche(s) en attente de vérification." : ".");
+  const mapStatus = document.querySelector("#map-status");
+  if (mapStatus) mapStatus.textContent = located.length
+    ? located.length + " pharmacie(s) positionnée(s) sur la carte."
+    : "Les pharmacies trouvées n’ont pas encore de coordonnées GPS précises. La carte reste consultable, mais aucun repère ne peut être placé pour le moment.";
 }
 function escapeHtml(value) {
   return String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
