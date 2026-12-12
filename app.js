@@ -208,6 +208,8 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   }
   status.textContent = "Recherche en cours…";
   clearMarkers();
+  const mapStatusBeforeSearch = document.querySelector("#map-status");
+  if (mapStatusBeforeSearch) mapStatusBeforeSearch.textContent = "Chargement des pharmacies…";
   const { data: pharmacies, error } = await supabase
     .from("pharmacies")
     .select("id,name,address,neighborhood,phone,latitude,longitude,verification_status,cities(name,commune,department,region)")
@@ -235,7 +237,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
     else console.warn("Planning de garde indisponible", scheduleError);
   }
   const dutyById = new Map(schedules.map(s => [s.pharmacy_id, s]));
-  const normalizeText = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
+  const normalizeText = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   const term = normalizeText(place);
   let matches = (pharmacies || []).filter(p => {
     const c = p.cities || {};
@@ -263,6 +265,8 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
       ? "Aucune fiche pharmacie n’est encore enregistrée pour « " + searchedPlace + " ». Essayez une autre commune ou revenez plus tard : l’annuaire est en cours de constitution."
       : "Aucune pharmacie ne correspond aux filtres sélectionnés. Essayez une autre recherche.");
     status.textContent = searchedPlace ? "Aucune pharmacie enregistrée pour " + searchedPlace + "." : "Recherche terminée.";
+    const mapStatus = document.querySelector("#map-status");
+    if (mapStatus) mapStatus.textContent = "Aucun repère à afficher pour cette recherche. Les coordonnées GPS des pharmacies ne sont pas encore renseignées.";
     return;
   }
   matches.forEach(p => {
