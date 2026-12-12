@@ -23,7 +23,7 @@ async function loadCities(){
  const {data,error}=await db.from("cities").select("id,name,commune,region").order("name");
  if(error){say("pharmacy-message","Erreur de chargement des villes.");return;}
  cities=data||[];
- const opts='<option value="">Choisir une ville</option>'+cities.map(c=>'<option value="'+c.id+'">'+esc([c.name,c.commune].filter(Boolean).join(" — "))+'</option>').join("");
+ const opts='<option value="">Choisir une ville</option>'+cities.map(c=>'<option value="'+c.id+'">'+esc(c.commune && c.commune!==c.name ? c.commune+" — "+c.name : c.name)+'</option>').join("");
  el("pharmacy-city").innerHTML=opts;
 }
 async function loadPharmacies(){
@@ -46,14 +46,14 @@ async function loadStats(){
  ]);
  el("stat-pharmacies").textContent=a.count??"—";el("stat-verified").textContent=b.count??"—";el("stat-duties").textContent=c.count??"—";el("stat-cities").textContent=d.count??"—";
 }
-function resetPharmacy(){el("pharmacy-form").reset();el("pharmacy-id").value="";el("pharmacy-form-title").textContent="Ajouter une pharmacie";}
+function resetPharmacy(){el("pharmacy-form").reset();el("pharmacy-id").value="";el("pharmacy-form-title").textContent="Ajouter une pharmacie";el("pharmacy-form").classList.remove("is-editing");el("pharmacy-form").querySelector('button[type="submit"]').textContent="Enregistrer";say("pharmacy-message","");}
 el("reset-pharmacy").addEventListener("click",resetPharmacy);
 el("filter-pharmacies").addEventListener("input",renderList);
 el("pharmacy-list").addEventListener("click",async e=>{
  const id=e.target.dataset.edit||e.target.dataset.delete;if(!id)return;
  const p=pharmacies.find(x=>x.id===id);if(!p)return;
  if(e.target.dataset.edit!==undefined){
- el("pharmacy-id").value=p.id;el("pharmacy-name").value=p.name;el("pharmacy-city").value=p.city_id||"";el("pharmacy-neighborhood").value=p.neighborhood||"";el("pharmacy-address").value=p.address||"";el("pharmacy-phone").value=p.phone||"";el("pharmacy-lat").value=p.latitude??"";el("pharmacy-lng").value=p.longitude??"";el("license-status").value=p.license_status;el("verification").value=p.verification_status;el("pharmacy-form-title").textContent="Modifier "+p.name;window.scrollTo({top:0,behavior:"smooth"});
+ el("pharmacy-id").value=p.id;el("pharmacy-name").value=p.name;el("pharmacy-city").value=p.city_id||"";el("pharmacy-neighborhood").value=p.neighborhood||"";el("pharmacy-address").value=p.address||"";el("pharmacy-phone").value=p.phone||"";el("pharmacy-lat").value=p.latitude??"";el("pharmacy-lng").value=p.longitude??"";el("license-status").value=p.license_status;el("verification").value=p.verification_status;el("pharmacy-form-title").textContent="Modification : "+p.name;el("pharmacy-form").classList.add("is-editing");el("pharmacy-form").querySelector('button[type="submit"]').textContent="Enregistrer les modifications";say("pharmacy-message","Vous modifiez une fiche déjà enregistrée. Les changements seront appliqués après enregistrement.");window.scrollTo({top:0,behavior:"smooth"});
  }else if(confirm("Supprimer la fiche « "+p.name+" » ? Cette action est définitive.")){
  const {error}=await db.from("pharmacies").delete().eq("id",id);say("pharmacy-message",error?"Suppression impossible.":"Pharmacie supprimée.");await refreshAll();
  }
@@ -62,7 +62,8 @@ el("pharmacy-form").addEventListener("submit",async e=>{
  e.preventDefault();const id=el("pharmacy-id").value;
  const payload={name:el("pharmacy-name").value.trim(),city_id:el("pharmacy-city").value||null,neighborhood:el("pharmacy-neighborhood").value.trim()||null,address:el("pharmacy-address").value.trim()||null,phone:el("pharmacy-phone").value.trim()||null,latitude:el("pharmacy-lat").value===""?null:Number(el("pharmacy-lat").value),longitude:el("pharmacy-lng").value===""?null:Number(el("pharmacy-lng").value),license_status:el("license-status").value,verification_status:el("verification").value,verified_at:el("verification").value==="verified"?new Date().toISOString():null};
  const {error}=id?await db.from("pharmacies").update(payload).eq("id",id):await db.from("pharmacies").insert(payload);
- say("pharmacy-message",error?"Enregistrement impossible : vérifiez les champs et vos droits.":"Pharmacie enregistrée.");if(!error){resetPharmacy();await refreshAll();}
+ if(error){console.error("Erreur enregistrement pharmacie",error);say("pharmacy-message","Enregistrement impossible : "+(error.message||"vérifiez vos droits et les champs obligatoires."));return;}
+ say("pharmacy-message",id?"Modifications enregistrées et publiées.":"Pharmacie enregistrée.");resetPharmacy();await refreshAll();
 });
 el("duty-form").addEventListener("submit",async e=>{
  e.preventDefault();const start=new Date(el("duty-start").value),end=new Date(el("duty-end").value);
