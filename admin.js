@@ -34,8 +34,8 @@ async function loadPharmacies(){
 }
 function renderList(){
  const term=el("filter-pharmacies").value.trim().toLocaleLowerCase("fr");
- const rows=pharmacies.filter(p=>(p.name+" "+(p.cities?.name||"")+" "+(p.neighborhood||"")).toLocaleLowerCase("fr").includes(term));
- el("pharmacy-list").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><br><small>'+esc(p.address||p.neighborhood||"")+'</small></td><td>'+esc(p.cities?.name||"—")+'</td><td><span class="status-tag">'+esc(p.verification_status)+'</span></td><td>'+esc(p.license_status)+'</td><td><button class="table-action" data-edit="'+p.id+'">Modifier</button><button class="table-action delete" data-delete="'+p.id+'">Supprimer</button></td></tr>').join("")||'<tr><td colspan="5">Aucune pharmacie enregistrée.</td></tr>';
+ const rows=pharmacies.filter(p=>(p.name+" "+(p.cities?.name||"")+" "+(p.cities?.commune||"")+" "+(p.neighborhood||"")+" "+(p.address||"")).toLocaleLowerCase("fr").includes(term));
+ el("pharmacy-list").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><br><small>'+esc(p.address||p.neighborhood||"")+'</small></td><td>'+esc([p.cities?.commune,p.cities?.name].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(" — ")||"—")+'</td><td><span class="status-tag">'+esc(p.verification_status)+'</span></td><td>'+esc(p.license_status)+'</td><td><button class="table-action" data-edit="'+p.id+'">Modifier</button><button class="table-action delete" data-delete="'+p.id+'">Supprimer</button></td></tr>').join("")||'<tr><td colspan="5">Aucune pharmacie enregistrée.</td></tr>';
 }
 async function loadStats(){
  const [a,b,c,d]=await Promise.all([
