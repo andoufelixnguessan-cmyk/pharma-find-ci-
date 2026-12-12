@@ -69,3 +69,6 @@ body, .topbar, footer { background-color: #ffffff !important; color: #183126; }
 .city-suggestion-name{font-size:13px;font-weight:700;color:#183126}
 .city-suggestion-detail{font-size:10px;color:#718579}
 @media(max-width:800px){.autocomplete-field{grid-column:1/-1}.city-suggestions{left:-8px;right:-8px}}
+
+.map-status{margin:10px 2px 0;color:#718579;font-size:12px;line-height:1.5}
+#map{width:100%;min-height:285px;overflow:hidden}
