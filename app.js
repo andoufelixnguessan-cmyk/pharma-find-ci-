@@ -1,12 +1,19 @@
-/* PHARMA FIND CI — aucun établissement ni horaire fictif n'est affiché. */
-const CONFIG = { supabaseUrl: "", supabaseAnonKey: "", mapCenter: [7.54, -5.55], mapZoom: 6 };
+/* PHARMA FIND CI — annuaire connecté à Supabase */
+const CONFIG = {
+  supabaseUrl: "https://oydmfedmawqfsnijjnnz.supabase.co",
+  supabaseKey: "sb_publishable_amJBPBkXLz3puKuBI_WbwQ_VuDeIdEB",
+  mapCenter: [7.54, -5.55],
+  mapZoom: 6
+};
 const $ = (selector) => document.querySelector(selector);
 const status = $("#location-status");
 const results = $("#results");
 let userPosition = null;
 let map = null;
 let markers = [];
+const supabase = window.supabase?.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
 $("#year").textContent = new Date().getFullYear();
+
 if (window.L) {
   map = L.map("map").setView(CONFIG.mapCenter, CONFIG.mapZoom);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -16,47 +23,165 @@ if (window.L) {
 } else {
   $("#map").textContent = "La carte n'a pas pu être chargée.";
 }
-function showEmpty(message) {
+
+function showEmpty(message, title = "Aucun résultat pour le moment") {
   $("#result-count").textContent = "0 résultat";
   results.replaceChildren();
   const card = document.createElement("article");
   card.className = "empty-card";
   const icon = document.createElement("div"); icon.className = "empty-icon"; icon.textContent = "⌖";
-  const title = document.createElement("h3"); title.textContent = "Aucun résultat pour le moment";
+  const heading = document.createElement("h3"); heading.textContent = title;
   const description = document.createElement("p"); description.textContent = message;
-  card.append(icon, title, description); results.append(card);
+  card.append(icon, heading, description); results.append(card);
 }
 function clearMarkers() {
   markers.forEach(marker => map && map.removeLayer(marker));
   markers = [];
 }
-async function searchPharmacies({ place, kind, position }) {
-  showEmpty("La recherche sera disponible dès la connexion de l’annuaire.");
-  clearMarkers();
-  status.textContent = place || position ? "Recherche en préparation." : "Saisissez une ville ou partagez votre position.";
+function distanceKm(a, b) {
+  const rad = n => n * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
-$("#search-form").addEventListener("submit", async (event) => {
+function isDutyCurrent(schedule, now = new Date()) {
+  return schedule?.status === "published" &&
+    new Date(schedule.starts_at) <= now &&
+    new Date(schedule.ends_at) >= now;
+}
+function addText(parent, tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = value || "";
+  parent.append(node);
+  return node;
+}
+function renderPharmacy(pharmacy, duty) {
+  const card = document.createElement("article");
+  card.className = "pharmacy-card";
+  addText(card, "h3", "", pharmacy.name);
+  const city = pharmacy.cities?.name || "";
+  const area = [pharmacy.neighborhood, pharmacy.address, city].filter(Boolean).join(" · ");
+  addText(card, "p", "pharmacy-address", area || "Adresse non renseignée");
+  if (duty) {
+    const badge = addText(card, "span", "duty-badge", "De garde actuellement");
+    badge.setAttribute("aria-label", "Pharmacie de garde actuellement");
+  }
+  if (pharmacy.phone) {
+    const link = document.createElement("a");
+    link.href = "tel:" + pharmacy.phone.replace(/[^+\d]/g, "");
+    link.textContent = "Appeler " + pharmacy.phone;
+    link.className = "phone-link";
+    card.append(link);
+  }
+  if (Number.isFinite(pharmacy.latitude) && Number.isFinite(pharmacy.longitude)) {
+    const link = document.createElement("button");
+    link.type = "button"; link.className = "text-button"; link.textContent = "Voir sur la carte";
+    link.addEventListener("click", () => {
+      map?.setView([pharmacy.latitude, pharmacy.longitude], 15);
+      document.querySelector("#carte").scrollIntoView({behavior:"smooth"});
+    });
+    card.append(link);
+  }
+  results.append(card);
+}
+async function searchPharmacies({ place = "", kind = "all", position = null } = {}) {
+  if (!supabase) {
+    showEmpty("Le service de recherche n'a pas pu démarrer. Réessayez plus tard.");
+    status.textContent = "Service indisponible.";
+    return;
+  }
+  status.textContent = "Recherche en cours…";
+  clearMarkers();
+  const { data: pharmacies, error } = await supabase
+    .from("pharmacies")
+    .select("id,name,address,neighborhood,phone,latitude,longitude,cities(name,commune,department,region)")
+    .eq("is_active", true)
+    .eq("verification_status", "verified")
+    .limit(2000);
+  if (error) {
+    console.error(error);
+    showEmpty("Impossible de charger l'annuaire. Réessayez dans quelques instants.");
+    status.textContent = "Erreur de chargement.";
+    return;
+  }
+  const now = new Date();
+  const ids = (pharmacies || []).map(p => p.id);
+  let schedules = [];
+  if (ids.length) {
+    const { data, error: scheduleError } = await supabase
+      .from("duty_schedules")
+      .select("id,pharmacy_id,starts_at,ends_at,status")
+      .in("pharmacy_id", ids)
+      .eq("status", "published")
+      .lte("starts_at", now.toISOString())
+      .gte("ends_at", now.toISOString());
+    if (!scheduleError) schedules = data || [];
+  }
+  const dutyById = new Map(schedules.map(s => [s.pharmacy_id, s]));
+  const term = place.trim().toLocaleLowerCase("fr");
+  let matches = (pharmacies || []).filter(p => {
+    const c = p.cities || {};
+    const haystack = [p.name,p.address,p.neighborhood,c.name,c.commune,c.department,c.region]
+      .filter(Boolean).join(" ").toLocaleLowerCase("fr");
+    const locationMatch = !term || haystack.includes(term);
+    const onDuty = dutyById.has(p.id);
+    const typeMatch = kind === "guard" ? onDuty : kind === "regular" ? !onDuty : true;
+    return locationMatch && typeMatch;
+  });
+  if (position) {
+    matches = matches.map(p => ({
+      ...p,
+      distance: Number.isFinite(p.latitude) && Number.isFinite(p.longitude)
+        ? distanceKm(position,{lat:p.latitude,lng:p.longitude}) : Infinity
+    })).sort((a,b) => a.distance-b.distance);
+  } else {
+    matches.sort((a,b) => (a.name || "").localeCompare(b.name || "", "fr"));
+  }
+  results.replaceChildren();
+  $("#result-count").textContent = matches.length + (matches.length > 1 ? " résultats" : " résultat");
+  if (!matches.length) {
+    showEmpty("Aucune pharmacie vérifiée ne correspond à cette recherche. Essayez une autre commune.");
+    status.textContent = "Recherche terminée.";
+    return;
+  }
+  matches.forEach(p => {
+    const duty = dutyById.get(p.id);
+    renderPharmacy(p, duty);
+    if (map && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) {
+      const marker = L.marker([p.latitude,p.longitude]).addTo(map)
+        .bindPopup("<strong>" + escapeHtml(p.name) + "</strong><br>" + escapeHtml([p.neighborhood,p.cities?.name].filter(Boolean).join(", ")));
+      markers.push(marker);
+    }
+  });
+  const located = matches.filter(p => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+  if (located.length && map) {
+    const bounds = L.latLngBounds(located.map(p => [p.latitude,p.longitude]));
+    map.fitBounds(bounds, {padding:[24,24],maxZoom:14});
+  }
+  status.textContent = matches.length + " pharmacie(s) trouvée(s).";
+}
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+$("#search-form").addEventListener("submit", async event => {
   event.preventDefault();
-  await searchPharmacies({ place: $("#place").value.trim(), kind: $("#kind").value, position: userPosition });
+  await searchPharmacies({place:$("#place").value,kind:$("#kind").value,position:userPosition});
 });
 $("#locate").addEventListener("click", () => {
   if (!navigator.geolocation) { status.textContent = "Géolocalisation indisponible sur cet appareil."; return; }
   status.textContent = "Localisation en cours…";
-  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-    userPosition = { lat: coords.latitude, lng: coords.longitude };
+  navigator.geolocation.getCurrentPosition(async ({coords}) => {
+    userPosition = {lat:coords.latitude,lng:coords.longitude};
     if (map) {
-      map.setView([coords.latitude, coords.longitude], 13);
-      L.circleMarker([coords.latitude, coords.longitude], { radius: 8, color: "#07823f", fillColor: "#43b96b", fillOpacity: .8 }).addTo(map).bindPopup("Votre position").openPopup();
+      map.setView([coords.latitude,coords.longitude],13);
+      L.circleMarker([coords.latitude,coords.longitude],{radius:8,color:"#07823f",fillColor:"#43b96b",fillOpacity:.8})
+        .addTo(map).bindPopup("Votre position").openPopup();
     }
-    status.textContent = "Position détectée.";
-    await searchPharmacies({ place: $("#place").value.trim(), kind: $("#kind").value, position: userPosition });
-  }, (error) => {
+    await searchPharmacies({place:$("#place").value,kind:$("#kind").value,position:userPosition});
+  }, error => {
     const messages = {1:"Autorisation refusée. Saisissez votre quartier.",2:"Position indisponible. Réessayez.",3:"La localisation a expiré. Réessayez."};
     status.textContent = messages[error.code] || "Impossible d'obtenir votre position.";
-  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }, {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 });
-function isDutyCurrent(startDate, endDate, now = new Date()) {
-  if (!startDate || !endDate) return false;
-  const start = new Date(startDate), end = new Date(endDate);
-  return !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= now && end >= now;
-}
+searchPharmacies().catch(console.error);
