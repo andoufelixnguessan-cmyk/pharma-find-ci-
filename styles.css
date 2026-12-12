@@ -72,3 +72,9 @@ body, .topbar, footer { background-color: #ffffff !important; color: #183126; }
 
 .map-status{margin:10px 2px 0;color:#718579;font-size:12px;line-height:1.5}
 #map{width:100%;min-height:285px;overflow:hidden}
+
+.autocomplete-wrap{z-index:1001}
+.autocomplete-field{isolation:isolate}
+.city-suggestions{display:block;max-height:260px;overscroll-behavior:contain}
+.city-suggestions[hidden]{display:none!important}
+.search-panel{position:relative;overflow:visible}
