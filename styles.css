@@ -12,3 +12,32 @@
 .map-section{padding-top:55px}.map-section #map{height:340px;border-radius:13px;border:1px solid var(--line);z-index:0;background:#edf5ef}footer{padding:25px 8%;display:flex;align-items:center;justify-content:space-between;background:#fff;border-top:1px solid var(--line);color:var(--muted);font-size:10px}.footer-brand .brand-symbol{width:30px;height:30px}
 @media(max-width:800px){.topbar{height:70px;padding:0 5%}.topbar nav{display:none}.hero{padding:55px 7%;min-height:370px}.hero-visual{opacity:.2;right:-80px;top:35px}.hero-content{max-width:540px}.search-section,.results-section,.map-section{padding:48px 7%}.search-panel{grid-template-columns:1fr 1fr}.field-location{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line);padding-bottom:13px}.primary-button{min-height:45px}}
 @media(max-width:520px){.brand-name{font-size:11px}.brand-symbol{width:32px;height:32px}.hero h1{font-size:38px}.hero p{font-size:13px}.hero-visual{right:-170px}.section-heading,.results-title{align-items:start;gap:12px}.section-heading h2,.results-title h2{font-size:23px}.free-label{max-width:105px;text-align:right;line-height:1.5}.search-panel{grid-template-columns:1fr}.field,.field-location{grid-column:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 8px}.primary-button{min-height:47px}.location-row{align-items:flex-start;flex-direction:column;gap:6px}.results-grid{grid-template-columns:1fr}.map-section #map{height:285px}footer{gap:12px;flex-wrap:wrap}}
+
+/* Palette officielle PHARMA FIND CI — harmonisation intégrale */
+:root {
+  color-scheme: light;
+  --green: #07823f;
+  --green-dark: #006b32;
+  --green-light: #43b96b;
+  --pale: #eaf7ee;
+  --ink: #183126;
+  --muted: #718579;
+  --line: #dcebe0;
+  --paper: #ffffff;
+}
+body, .topbar, footer { background-color: #ffffff !important; color: #183126; }
+.hero { background: linear-gradient(110deg, #eaf7ee 0%, #f5fbf6 57%, #e1f3e6 100%) !important; }
+.eyebrow, .hero h1 em, .brand-name b, .topbar nav a:hover,
+.text-button, .text-button span { color: #07823f !important; }
+.pulse { background: #43b96b !important; box-shadow: 0 0 0 4px #c8ecd3 !important; }
+.primary-button, .visual-pin { background: #07823f !important; }
+.primary-button:hover { background: #006b32 !important; }
+.search-panel, .empty-card { background: #ffffff !important; border-color: #dcebe0 !important; }
+.results-section { background: #f5faf6 !important; }
+.field { border-color: #dcebe0 !important; }
+.field input::placeholder { color: #8ca494 !important; }
+.visual-ring { border-color: #b9dfc4 !important; }
+.ring-b { background: #eaf7ee !important; border-color: #cce6d3 !important; }
+.map-section #map { background: #edf5ef !important; border-color: #dcebe0 !important; }
+.empty-icon { background: #eaf7ee !important; color: #07823f !important; }
+.notice { background: #eaf7ee !important; border-color: #cce6d3 !important; color: #42664d !important; }
