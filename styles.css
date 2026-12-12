@@ -41,3 +41,13 @@ body, .topbar, footer { background-color: #ffffff !important; color: #183126; }
 .map-section #map { background: #edf5ef !important; border-color: #dcebe0 !important; }
 .empty-icon { background: #eaf7ee !important; color: #07823f !important; }
 .notice { background: #eaf7ee !important; border-color: #cce6d3 !important; color: #42664d !important; }
+
+
+/* Résultats de pharmacies */
+.pharmacy-card{background:#fff;border:1px solid #dcebe0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px #07823f0a}
+.pharmacy-card h3{margin:0;color:#183126;font-size:18px}
+.pharmacy-address{margin:0;color:#718579;line-height:1.55}
+.duty-badge{align-self:flex-start;background:#eaf7ee;color:#006b32;border:1px solid #cce6d3;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+.phone-link{color:#07823f;font-weight:700;text-decoration:none}
+.phone-link:hover{text-decoration:underline}
+.pharmacy-card .text-button{align-self:flex-start;border:0;background:transparent;padding:4px 0;cursor:pointer}
