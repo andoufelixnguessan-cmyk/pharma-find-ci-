@@ -44,11 +44,6 @@ function distanceKm(a, b) {
   const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
   return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
-function isDutyCurrent(schedule, now = new Date()) {
-  return schedule?.status === "published" &&
-    new Date(schedule.starts_at) <= now &&
-    new Date(schedule.ends_at) >= now;
-}
 function addText(parent, tag, className, value) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -63,6 +58,15 @@ function renderPharmacy(pharmacy, duty) {
   const city = pharmacy.cities?.name || "";
   const area = [pharmacy.neighborhood, pharmacy.address, city].filter(Boolean).join(" · ");
   addText(card, "p", "pharmacy-address", area || "Adresse non renseignée");
+
+  if (pharmacy.verification_status !== "verified") {
+    const badge = addText(card, "span", "verification-badge", "Informations à vérifier");
+    badge.setAttribute("aria-label", "Pharmacie non encore vérifiée par PHARMA FIND CI");
+    addText(card, "p", "verification-note", "Cette fiche est publiée à titre informatif. Son existence et ses coordonnées n'ont pas encore été confirmées auprès du registre officiel AIRP.");
+  } else {
+    const badge = addText(card, "span", "verified-badge", "Pharmacie vérifiée");
+    badge.setAttribute("aria-label", "Pharmacie vérifiée");
+  }
   if (duty) {
     const badge = addText(card, "span", "duty-badge", "De garde actuellement");
     badge.setAttribute("aria-label", "Pharmacie de garde actuellement");
@@ -95,9 +99,9 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   clearMarkers();
   const { data: pharmacies, error } = await supabase
     .from("pharmacies")
-    .select("id,name,address,neighborhood,phone,latitude,longitude,cities(name,commune,department,region)")
+    .select("id,name,address,neighborhood,phone,latitude,longitude,verification_status,cities(name,commune,department,region)")
     .eq("is_active", true)
-    .eq("verification_status", "verified")
+    .neq("verification_status", "rejected")
     .limit(2000);
   if (error) {
     console.error(error);
@@ -117,6 +121,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
       .lte("starts_at", now.toISOString())
       .gte("ends_at", now.toISOString());
     if (!scheduleError) schedules = data || [];
+    else console.warn("Planning de garde indisponible", scheduleError);
   }
   const dutyById = new Map(schedules.map(s => [s.pharmacy_id, s]));
   const term = place.trim().toLocaleLowerCase("fr");
@@ -141,7 +146,7 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
   results.replaceChildren();
   $("#result-count").textContent = matches.length + (matches.length > 1 ? " résultats" : " résultat");
   if (!matches.length) {
-    showEmpty("Aucune pharmacie vérifiée ne correspond à cette recherche. Essayez une autre commune.");
+    showEmpty("Aucune pharmacie ne correspond à cette recherche. Essayez une autre commune.");
     status.textContent = "Recherche terminée.";
     return;
   }
@@ -159,7 +164,8 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
     const bounds = L.latLngBounds(located.map(p => [p.latitude,p.longitude]));
     map.fitBounds(bounds, {padding:[24,24],maxZoom:14});
   }
-  status.textContent = matches.length + " pharmacie(s) trouvée(s).";
+  const pending = matches.filter(p => p.verification_status !== "verified").length;
+  status.textContent = matches.length + " pharmacie(s) trouvée(s)" + (pending ? " · " + pending + " fiche(s) en attente de vérification." : ".");
 }
 function escapeHtml(value) {
   return String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
