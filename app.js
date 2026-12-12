@@ -17,34 +17,55 @@ $("#year").textContent = new Date().getFullYear();
 /* Suggestions de villes et communes pendant la saisie */
 const placeInput = $("#place");
 const suggestionBox = $("#city-suggestions");
+const cityList = $("#city-list");
 let cityOptions = [];
 let activeSuggestion = -1;
-
-async function loadCityOptions() {
-  if (!supabase || !suggestionBox) return;
-  const { data, error } = await supabase
-    .from("cities")
-    .select("name,commune,department,region")
-    .order("name", { ascending: true })
-    .limit(500);
-  if (error) {
-    console.warn("Suggestions de villes indisponibles", error);
-    return;
-  }
-  const unique = new Map();
-  (data || []).forEach(city => {
-    const value = (city.commune || city.name || "").trim();
-    if (!value) return;
-    const key = value.toLocaleLowerCase("fr");
-    if (!unique.has(key)) unique.set(key, {
-      value,
-      label: city.commune && city.commune.toLocaleLowerCase("fr") !== city.name.toLocaleLowerCase("fr")
-        ? city.commune + " — " + city.name
-        : city.name,
-      detail: [city.department, city.region].filter(Boolean).join(" · ")
+const normalizePlace = value => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
+const fallbackCities = ["Abengourou","Abobo","Aboisso","Adiaké","Adjamé","Adzopé","Agboville","Agnibilékrou","Alépé","Anyama","Attécoubé","Bingerville","Bondoukou","Bonoua","Bouaflé","Bouaké","Brofodoumé","Cocody","Dabou","Daloa","Danané","Divo","Duékoué","Gagnoa","Grand-Bassam","Guiglo","Issia","Katiola","Korhogo","Koumassi","Man","Marcory","Odienné","Oumé","Plateau","Port-Bouët","San-Pédro","Sinfra","Songon","Soubré","Tiassalé","Treichville","Yamoussoukro","Yopougon"];
+function populateCityChoices() {
+  if (cityList) {
+    cityList.replaceChildren();
+    cityOptions.forEach(option => {
+      const item = document.createElement("option");
+      item.value = option.value;
+      item.label = option.label;
+      cityList.append(item);
     });
+  }
+}
+async function loadCityOptions() {
+  if (!placeInput) return;
+  let loaded = [];
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("cities")
+      .select("name,commune,region")
+      .order("name", { ascending: true })
+      .limit(500);
+    if (!error && Array.isArray(data)) {
+      loaded = data.map(city => {
+        const value = String(city.commune || city.name || "").trim();
+        const cityName = String(city.name || "").trim();
+        if (!value) return null;
+        return {
+          value,
+          label: cityName && normalizePlace(cityName) !== normalizePlace(value) ? value + " — " + cityName : value,
+          detail: city.region || "Côte d’Ivoire"
+        };
+      }).filter(Boolean);
+    } else {
+      console.warn("Suggestions Supabase indisponibles; utilisation de la liste locale.", error);
+    }
+  }
+  if (!loaded.length) loaded = fallbackCities.map(value => ({value,label:value,detail:"Côte d’Ivoire"}));
+  const unique = new Map();
+  loaded.forEach(option => {
+    const key = normalizePlace(option.value);
+    if (key && !unique.has(key)) unique.set(key, option);
   });
-  cityOptions = [...unique.values()].sort((a,b) => a.value.localeCompare(b.value, "fr"));
+  cityOptions = [...unique.values()].sort((a,b) => a.value.localeCompare(b.value,"fr"));
+  populateCityChoices();
+  if (placeInput.value.trim()) showCitySuggestions();
 }
 function hideCitySuggestions() {
   if (!suggestionBox) return;
@@ -55,61 +76,66 @@ function hideCitySuggestions() {
 function chooseCity(option) {
   placeInput.value = option.value;
   hideCitySuggestions();
-  placeInput.focus();
-  searchPharmacies({place: option.value, kind: $("#kind").value, position: userPosition});
+  searchPharmacies({place:option.value,kind:$("#kind").value,position:userPosition});
 }
 function showCitySuggestions() {
-  if (!suggestionBox) return;
-  const term = placeInput.value.trim().toLocaleLowerCase("fr");
-  if (term.length < 1) { hideCitySuggestions(); return; }
+  if (!suggestionBox || !placeInput) return;
+  const term = normalizePlace(placeInput.value);
+  if (!term) { hideCitySuggestions(); return; }
   const matches = cityOptions.filter(option =>
-    option.value.toLocaleLowerCase("fr").includes(term) ||
-    option.label.toLocaleLowerCase("fr").includes(term)
-  ).slice(0, 8);
+    normalizePlace(option.value).includes(term) || normalizePlace(option.label).includes(term)
+  ).slice(0,8);
   suggestionBox.replaceChildren();
   activeSuggestion = -1;
-  if (!matches.length) { hideCitySuggestions(); return; }
-  matches.forEach((option, index) => {
+  if (!matches.length) { suggestionBox.hidden = true; return; }
+  matches.forEach((option,index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "city-suggestion";
-    button.setAttribute("role", "option");
-    button.innerHTML = '<span class="city-suggestion-name"></span><span class="city-suggestion-detail"></span>';
-    button.querySelector(".city-suggestion-name").textContent = option.label;
-    button.querySelector(".city-suggestion-detail").textContent = option.detail || "Côte d’Ivoire";
-    button.addEventListener("click", () => chooseCity(option));
+    button.setAttribute("role","option");
+    button.setAttribute("aria-selected","false");
+    const name = document.createElement("span");
+    name.className = "city-suggestion-name";
+    name.textContent = option.label;
+    const detail = document.createElement("span");
+    detail.className = "city-suggestion-detail";
+    detail.textContent = option.detail || "Côte d’Ivoire";
+    button.append(name,detail);
+    button.addEventListener("pointerdown",event => event.preventDefault());
+    button.addEventListener("click",() => chooseCity(option));
     suggestionBox.append(button);
   });
   suggestionBox.hidden = false;
 }
-if (placeInput && suggestionBox) {
-  placeInput.setAttribute("aria-autocomplete", "list");
-  placeInput.setAttribute("aria-controls", "city-suggestions");
-  placeInput.addEventListener("input", showCitySuggestions);
-  placeInput.addEventListener("keydown", event => {
-    const options = [...suggestionBox.querySelectorAll(".city-suggestion")];
-    if (suggestionBox.hidden || !options.length) {
+if (placeInput) {
+  placeInput.setAttribute("aria-autocomplete","list");
+  placeInput.setAttribute("aria-controls","city-suggestions");
+  placeInput.addEventListener("input",showCitySuggestions);
+  placeInput.addEventListener("focus",showCitySuggestions);
+  placeInput.addEventListener("keydown",event => {
+    const options = [...(suggestionBox?.querySelectorAll(".city-suggestion") || [])];
+    if (!options.length || suggestionBox.hidden) {
       if (event.key === "Enter") hideCitySuggestions();
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       activeSuggestion = (activeSuggestion + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
-      options.forEach((option, index) => option.setAttribute("aria-selected", index === activeSuggestion ? "true" : "false"));
-      options[activeSuggestion].scrollIntoView({block:"nearest"});
+      options.forEach((option,index) => option.setAttribute("aria-selected",index===activeSuggestion ? "true" : "false"));
     } else if (event.key === "Enter" && activeSuggestion >= 0) {
       event.preventDefault();
       options[activeSuggestion].click();
-    } else if (event.key === "Escape") {
-      hideCitySuggestions();
-    }
+    } else if (event.key === "Escape") hideCitySuggestions();
   });
-  document.addEventListener("click", event => {
+  document.addEventListener("click",event => {
     if (!event.target.closest(".autocomplete-wrap")) hideCitySuggestions();
   });
-  loadCityOptions();
+  loadCityOptions().catch(error => {
+    console.error("Chargement des villes impossible",error);
+    cityOptions = fallbackCities.map(value => ({value,label:value,detail:"Côte d’Ivoire"}));
+    populateCityChoices();
+  });
 }
-
 
 if (window.L) {
   map = L.map("map").setView(CONFIG.mapCenter, CONFIG.mapZoom);
