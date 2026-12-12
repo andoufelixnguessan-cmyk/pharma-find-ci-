@@ -46,7 +46,7 @@ $("#locate").addEventListener("click", () => {
     userPosition = { lat: coords.latitude, lng: coords.longitude };
     if (map) {
       map.setView([coords.latitude, coords.longitude], 13);
-      L.circleMarker([coords.latitude, coords.longitude], { radius: 8, color: "#2457d6", fillColor: "#19b7a5", fillOpacity: .8 }).addTo(map).bindPopup("Votre position").openPopup();
+      L.circleMarker([coords.latitude, coords.longitude], { radius: 8, color: "#e65b3f", fillColor: "#f2a65a", fillOpacity: .8 }).addTo(map).bindPopup("Votre position").openPopup();
     }
     status.textContent = "Position détectée.";
     await searchPharmacies({ place: $("#place").value.trim(), kind: $("#kind").value, position: userPosition });
