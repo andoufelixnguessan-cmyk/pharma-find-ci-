@@ -7,7 +7,7 @@
 <title>PHARMA FIND CI — Trouver une pharmacie</title>
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="styles.css?v=public-2">
+<link rel="stylesheet" href="styles.css?v=city-suggest-1">
 </head>
 <body>
 <header class="topbar">
@@ -37,7 +37,13 @@
 <section class="search-section" id="recherche">
   <div class="section-heading"><div><span class="eyebrow">RECHERCHE</span><h2>Où avez-vous besoin d’une pharmacie ?</h2></div></div>
   <form id="search-form" class="search-panel">
-    <label class="field field-location"><span>Votre ville ou quartier</span><input id="place" type="search" placeholder="Ex. : Cocody, Yopougon, Bouaké…" autocomplete="off"></label>
+    <div class="field field-location autocomplete-field">
+      <label for="place">Votre ville ou quartier</label>
+      <div class="autocomplete-wrap">
+        <input id="place" type="search" placeholder="Commencez à écrire une ville…" autocomplete="off">
+        <div id="city-suggestions" class="city-suggestions" role="listbox" aria-label="Villes et communes proposées" hidden></div>
+      </div>
+    </div>
     <label class="field"><span>Je cherche</span><select id="kind"><option value="all">Toutes les pharmacies</option><option value="guard">Pharmacie de garde</option><option value="regular">Pharmacie classique</option></select></label>
     <button class="primary-button" type="submit"><span>⌕</span> Rechercher</button>
   </form>
@@ -57,5 +63,5 @@
 </svg><span class="brand-name">PHARMA <b>FIND CI</b><small>La pharmacie, simplement.</small></span></a><span>© <span id="year"></span> PHARMA FIND CI</span><a href="mailto:contact@pharmafindci.ci">Contact</a></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=public-2"></script>
+<script src="app.js?v=city-suggest-1"></script>
 </body></html>
