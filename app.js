@@ -13,6 +13,10 @@ let map = null;
 let markers = [];
 const supabase = window.supabase?.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
 $("#year").textContent = new Date().getFullYear();
+if (!supabase) {
+  status.textContent = "Connexion à l’annuaire impossible : le service de données ne s’est pas chargé. Actualisez la page.";
+  console.error("Supabase JS SDK indisponible ou non chargé.");
+}
 
 /* Suggestions de villes et communes pendant la saisie */
 const placeInput = $("#place");
@@ -230,8 +234,8 @@ function renderPharmacy(pharmacy, duty) {
 }
 async function searchPharmacies({ place = "", kind = "all", position = null } = {}) {
   if (!supabase) {
-    showEmpty("Le service de recherche n'a pas pu démarrer. Réessayez plus tard.");
-    status.textContent = "Service indisponible.";
+    showEmpty("La connexion à la base de données n'a pas pu être établie. Vérifiez votre connexion Internet puis actualisez la page.", "Annuaire momentanément indisponible");
+    status.textContent = "Connexion à l’annuaire impossible.";
     return;
   }
   status.textContent = "Recherche en cours…";
@@ -245,9 +249,11 @@ async function searchPharmacies({ place = "", kind = "all", position = null } = 
     .neq("verification_status", "rejected")
     .limit(2000);
   if (error) {
-    console.error(error);
-    showEmpty("Impossible de charger l'annuaire. Réessayez dans quelques instants.");
-    status.textContent = "Erreur de chargement.";
+    console.error("Erreur Supabase lors du chargement des pharmacies :", error);
+    showEmpty("Le serveur n'a pas répondu correctement (" + (error.message || error.code || "erreur inconnue") + "). Réessayez dans quelques instants.", "Impossible de charger les pharmacies");
+    status.textContent = "Erreur de connexion à l’annuaire.";
+    const mapStatus = document.querySelector("#map-status");
+    if (mapStatus) mapStatus.textContent = "La carte ne peut pas afficher les pharmacies tant que l’annuaire ne répond pas.";
     return;
   }
   // Resolve city records separately to keep commune filtering reliable.
@@ -350,4 +356,8 @@ $("#locate").addEventListener("click", () => {
     status.textContent = messages[error.code] || "Impossible d'obtenir votre position.";
   }, {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 });
-searchPharmacies().catch(console.error);
+searchPharmacies().catch(error => {
+  console.error("Erreur inattendue pendant la recherche :", error);
+  showEmpty("Une erreur technique a interrompu la recherche. Actualisez la page et réessayez.", "Recherche interrompue");
+  status.textContent = "Erreur technique pendant la recherche.";
+});
