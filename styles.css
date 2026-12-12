@@ -78,3 +78,5 @@ body, .topbar, footer { background-color: #ffffff !important; color: #183126; }
 .city-suggestions{display:block;max-height:260px;overscroll-behavior:contain}
 .city-suggestions[hidden]{display:none!important}
 .search-panel{position:relative;overflow:visible}
+
+.coordinate-note{margin:6px 0 0;color:#9a6816;font-size:11px;line-height:1.4;font-weight:600}
