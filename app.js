@@ -162,7 +162,16 @@ if (window.L) {
     mapObserver.observe(document.querySelector("#map"));
   }
 } else {
-  $("#map").textContent = "La carte n'a pas pu être chargée.";
+  const mapContainer = $("#map");
+  mapContainer.replaceChildren();
+  const fallbackMap = document.createElement("iframe");
+  fallbackMap.title = "Carte de la Côte d’Ivoire";
+  fallbackMap.loading = "lazy";
+  fallbackMap.src = "https://www.openstreetmap.org/export/embed.html?bbox=-8.7%2C4.3%2C-2.4%2C10.8&layer=mapnik";
+  fallbackMap.style.cssText = "width:100%;height:100%;min-height:285px;border:0;border-radius:13px";
+  mapContainer.append(fallbackMap);
+  const hint = document.querySelector("#map-status");
+  if (hint) hint.textContent = "Carte simplifiée affichée. Les repères des pharmacies nécessitent le chargement du module cartographique.";
 }
 
 function showEmpty(message, title = "Aucun résultat pour le moment") {
